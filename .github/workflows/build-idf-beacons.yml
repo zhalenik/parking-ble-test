@@ -1,0 +1,30 @@
+name: Build ESP-IDF parking beacons
+on:
+  push:
+    branches: [firmware/esp-idf-beacons, main]
+    paths:
+      - 'esp32-idf-ibeacon/**'
+      - 'esp32-idf-gatt/**'
+      - '.github/workflows/build-idf-beacons.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [esp32-idf-ibeacon, esp32-idf-gatt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install platformio
+      - run: pio run -d ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.name }}
+          path: ${{ matrix.name }}/.pio/build/*/*.bin
+          if-no-files-found: error
