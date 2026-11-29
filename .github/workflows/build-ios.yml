@@ -2,7 +2,7 @@ name: Build iOS BLE Probe
 
 on:
   push:
-    branches: [main]
+    branches: [main, pilot/public-beacons-v2]
     paths:
       - 'ios/**'
       - '.github/workflows/build-ios.yml'

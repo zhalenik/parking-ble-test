@@ -12,14 +12,14 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Два независимых способа пробуждения iPhone. Никакого Bluetooth-сопряжения пользователю не требуется.")
+                    Text("Три публичные метки: ворота iBeacon, ворота BLE Advertising и офис iBeacon. Без сопряжения и соединений.")
                         .font(.subheadline).foregroundStyle(.secondary)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("1. iBeacon · Core Location")
                             .font(.headline)
                         Text(ble.beaconStatus).font(.subheadline)
-                        Text("Входов в регион: \(ble.beaconEntries)")
+                        Text("Ворота: \(ble.beaconEntries) · Офис: \(ble.officeEntries)")
                             .font(.caption).monospacedDigit()
                         Button {
                             ble.beaconEnabled ? ble.stopBeaconMonitoring() : ble.startBeaconMonitoring()
@@ -35,28 +35,28 @@ struct ContentView: View {
                     .cardStyle()
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("2. GATT · Core Bluetooth")
+                        Text("2. BLE Advertising · Core Bluetooth")
                             .font(.headline)
                         Text(ble.bluetoothStatus).font(.subheadline)
-                        Text(ble.gattStatus).font(.subheadline).foregroundStyle(.secondary)
-                        Text("Подключений: \(ble.gattConnections)")
+                        Text(ble.advStatus).font(.subheadline).foregroundStyle(.secondary)
+                        Text("Обнаружений: \(ble.advDiscoveries)")
                             .font(.caption).monospacedDigit()
                         if let rssi = ble.lastRSSI {
                             Text("RSSI: \(rssi) dBm").font(.caption).monospacedDigit()
                         }
                         Button {
-                            ble.gattEnabled ? ble.stopGatt() : ble.startGatt()
+                            ble.advEnabled ? ble.stopAdv() : ble.startAdv()
                         } label: {
-                            Label(ble.gattEnabled ? "Остановить GATT" : "Включить GATT reconnect",
-                                  systemImage: ble.gattEnabled ? "stop.circle" : "antenna.radiowaves.left.and.right")
+                            Label(ble.advEnabled ? "Остановить BLE поиск" : "Включить BLE поиск",
+                                  systemImage: ble.advEnabled ? "stop.circle" : "antenna.radiowaves.left.and.right")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        Button("Забыть сохранённый GATT и искать заново") {
-                            ble.forgetGattAndRescan()
+                        Button("Перезапустить поиск (диагностика)") {
+                            ble.rescanAdv()
                         }
                         .font(.caption)
-                        Text("iOS сохраняет запрос подключения. Вдали от маяка ожидаем reconnect без таймеров и постоянной работы приложения.")
+                        Text("Поиск по общему Service UUID. ID передаётся в advertising. В фоне iOS может объединять повторные обнаружения.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .cardStyle()
@@ -88,7 +88,7 @@ struct ContentView: View {
                             get: { api.autoPost },
                             set: { api.setAutoPost($0) }
                         ))
-                        Text("Изначально выключено. Одна отправка при входе в iBeacon-регион или новом GATT-подключении. Общий cooldown 60 с, без автоматических повторов.")
+                        Text("Изначально выключено. POST при входе в регион ворот/офиса или обнаружении BLE Advertising. Cooldown 60 с отдельно на каждый ID, без автоматических повторов.")
                             .font(.caption).foregroundStyle(.secondary)
                         Button("Отправить ручной TEST POST") {
                             api.submit(source: "manual", beaconId: "test:manual",
@@ -147,7 +147,7 @@ struct ContentView: View {
                 .padding()
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Parking BLE Probe 2")
+            .navigationTitle("Parking BLE Probe 3")
             .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Удалить записи журнала?", isPresented: $showResetConfirmation) {
                 Button("Очистить", role: .destructive) { ble.resetLog() }

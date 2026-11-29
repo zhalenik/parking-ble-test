@@ -1,0 +1,31 @@
+name: Build public BLE beacons
+on:
+  push:
+    branches: [pilot/public-beacons-v2]
+    paths:
+      - 'esp32-idf-adv/**'
+      - 'esp32-idf-office/**'
+      - 'esp32-idf-ibeacon/**'
+      - '.github/workflows/build-public-beacons.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [esp32-idf-ibeacon, esp32-idf-adv, esp32-idf-office]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install platformio
+      - run: pio run -d ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}/.pio/build/*/*.bin
+          if-no-files-found: error

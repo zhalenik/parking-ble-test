@@ -10,7 +10,7 @@ final class APIClient: ObservableObject {
 
     private static let urlKey = "parking-api-endpoint"
     private static let enabledKey = "parking-api-auto"
-    private static let lastKey = "parking-api-last-post-at"
+    private static let lastKey = "parking-api-last-post-by-beacon-v3"
     private static let keychainService = "com.parkingble.probe.pilot"
     private static let keychainAccount = "personal-token"
     private let minInterval: TimeInterval = 60
@@ -71,16 +71,18 @@ final class APIClient: ObservableObject {
             return
         }
 
-        // A single cooldown is shared by the two beacon technologies for the pilot.
-        // Persist it before sending, so a background relaunch cannot immediately duplicate.
+        // Transport deduplication per logical beacon only. Business rules are server-side.
         let now = Date().timeIntervalSince1970
         if !manual {
-            let last = UserDefaults.standard.double(forKey: Self.lastKey)
-            if now - last < minInterval {
-                record("HTTP_SUPPRESSED", "cooldown_remaining=\(Int(minInterval - now + last))s source=\(source)")
+            let defaults = UserDefaults.standard
+            var lastByID = defaults.dictionary(forKey: Self.lastKey) as? [String: Double] ?? [:]
+            lastByID = lastByID.filter { now - $0.value < minInterval }
+            if let last = lastByID[beaconId], now - last < minInterval {
+                record("HTTP_SUPPRESSED", "cooldown_remaining=\(Int(minInterval - now + last))s id=\(beaconId)")
                 return
             }
-            UserDefaults.standard.set(now, forKey: Self.lastKey)
+            lastByID[beaconId] = now
+            defaults.set(lastByID, forKey: Self.lastKey)
         }
 
         let requestID = UUID().uuidString.lowercased()
